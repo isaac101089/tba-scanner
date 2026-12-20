@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TBA Scanner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#04070f">
+<title>TBA Scanner Live</title>
+<style>
+:root{color-scheme:dark;--bg:#04070f;--panel:rgba(12,22,40,.78);--ink:#f2f8ff;--muted:#adc3dc;--line:rgba(80,160,255,.25);--a:#2be4ff;--v:#8b6bff;--ok:#2ef2a0;--bad:#ff4d6d;--warn:#ffb547;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(900px 500px at 90% -10%,rgba(139,107,255,.22),transparent 60%),radial-gradient(800px 500px at -10% 20%,rgba(43,228,255,.15),transparent 60%),linear-gradient(rgba(43,228,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(43,228,255,.045) 1px,transparent 1px),var(--bg);background-size:auto,auto,24px 24px,24px 24px,auto;background-attachment:fixed;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:10px}
+h1{margin:0;flex:1;font-size:1.4rem;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(90deg,#fff,var(--a) 60%,var(--v));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 small{display:block;-webkit-text-fill-color:var(--muted);font-size:.8rem;letter-spacing:.12em;margin-top:2px}
+h2{margin:0 0 10px;font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;color:var(--a);display:flex;align-items:center;gap:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 22px rgba(43,228,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-size:15px;font-weight:600;min-height:46px;padding:10px 16px;border-radius:12px;border:1px solid rgba(43,228,255,.3);background:linear-gradient(180deg,rgba(30,52,86,.95),rgba(12,22,40,.95));color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .08s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.96)}
+button.main{background:linear-gradient(135deg,#19b8e0,#6d55f0);border-color:rgba(255,255,255,.25);color:#fff;box-shadow:0 6px 22px rgba(60,120,255,.35)}
+button.sm,.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+button.on{box-shadow:inset 0 0 0 2px var(--a);background:rgba(43,228,255,.18)}
+button.done{border-color:var(--ok);color:var(--ok)}
+.stn{min-height:40px;padding:4px 14px;border-radius:999px;font:700 14px var(--mono);color:var(--a);border-color:var(--a)}
+input{font:16px var(--mono);background:rgba(6,12,24,.85);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+.stat{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.stat.ok{color:var(--ok)}.stat.bad{color:var(--bad)}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:62vh;width:100%;border:1px solid var(--line)}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.live{position:absolute;left:10px;right:10px;bottom:62px;text-align:center;font:700 15px var(--mono);color:#fff;text-shadow:0 0 8px #000;z-index:3}
+.box{position:absolute;left:6%;right:6%;top:24%;height:40%;border:2px solid var(--a);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.35),0 0 18px rgba(43,228,255,.5);transition:border-color .2s,box-shadow .2s}
+.box.hit{border-color:var(--ok);box-shadow:0 0 0 9999px rgba(0,0,0,.35),0 0 30px rgba(46,242,160,.8)}
+.box::after{content:"";position:absolute;left:0;right:0;height:2px;top:0;background:var(--a);box-shadow:0 0 10px var(--a);animation:scan 1.6s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 2px)}}
+.hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
+.chip{padding:6px 12px;border-radius:999px;background:rgba(4,8,16,.75);border:1px solid var(--line);font:600 13px var(--mono)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) scale(.9);opacity:0;padding:10px 16px;border-radius:14px;background:rgba(10,40,30,.92);border:1px solid var(--ok);color:#fff;font:700 18px var(--mono);transition:opacity .2s,transform .2s;white-space:nowrap;z-index:4;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+.toast.dup{border-color:var(--warn);background:rgba(40,30,10,.92)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(6,12,24,.6)}
+.list li.new{animation:flash 1.2s ease-out}
+@keyframes flash{0%{background:rgba(46,242,160,.35);border-color:var(--ok)}}
+.list b{flex:1 1 180px;font:700 18px var(--mono);letter-spacing:.03em;overflow-wrap:anywhere}
+.list small{display:block;color:var(--muted);font:12px -apple-system,system-ui,sans-serif;letter-spacing:0}
+.list .x{width:40px;padding:0}
+.none{color:var(--muted);font-size:14px;padding:6px 2px}
+.code{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(6,12,24,.6)}
+.code b{display:block;font:600 15px var(--mono);overflow-wrap:anywhere;margin-bottom:8px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.box::after{animation:none}.list li.new{animation:none}}
+</style></head><body><div class="wrap">
+<header><h1>TBA Scanner Live<small>Live camera · TBA numbers and QR codes</small></h1><button class="stn" id="stn" aria-label="Station, tap to switch">DKY5</button></header>
+
+<section class="panel">
+  <h2>Live camera</h2>
+  <div class="cam" id="cam" hidden>
+    <video id="vid" playsinline muted autoplay></video>
+    <canvas id="ov" class="ov"></canvas><div class="box" id="box"></div>
+    <div class="hud"><span class="chip" id="chipState">Starting…</span><span class="chip" id="chipCount">0 TBA</span></div>
+    <div class="live" id="live">Looking…</div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="main" id="camBtn" style="flex:1">Start camera</button><button id="torchBtn" hidden>Light</button><button id="sndBtn" aria-pressed="true">Sound on</button></div>
+  <p class="stat" id="camMsg">Hold the label in the box. It reads the TBA number, the label barcode and any QR code, and adds each TBA to the list once.</p>
+  <div class="row" style="margin-top:10px"><button id="photoBtn">Use a picture instead</button><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></div>
+  <div class="code" id="codeBox" hidden><small class="stat" style="margin:0 0 4px;display:block">QR code (no TBA in it)</small><b id="codeText"></b><div class="row"><button class="sm" id="codeCopy">Copy</button><a class="btn sm" id="codeCx" target="_blank" rel="noopener">Open in Cortex</a></div></div>
+</section>
+
+<section class="panel">
+  <h2>TBA numbers <span id="cnt" style="color:var(--muted)"></span></h2>
+  <ul class="list" id="list"></ul>
+  <div class="row" style="margin-top:10px"><button class="main" id="copyAll">Copy all</button><button id="clearBtn">Clear list</button></div>
+  <form class="row" id="manual" style="margin-top:10px"><input id="manIn" placeholder="Type the 12 digits after TBA" inputmode="numeric" autocomplete="off" style="flex:1" aria-label="Type a TBA number"><button type="submit">Add</button></form>
+  <p class="stat" id="listMsg" hidden></p>
+</section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function note(id,t,k){const m=$(id);m.hidden=!t;m.textContent=t||'';m.className='stat'+(k?' '+k:'')}
+
+/* ===== station (DKY5 / WKY5), remembered ===== */
+const SAID={DKY5:'55c9c468-86b7-4fad-b3b6-f1cf108d0b8f',WKY5:'6d583e48-5868-43b1-840d-d76826b228a5'};
+let STN='DKY5';
+function applyStation(){const h=(location.hash||'').slice(1).toUpperCase();
+  if(h==='DKY5'||h==='WKY5')STN=h;else{const m=lsGet('tbalive.stn','DKY5');if(m==='WKY5'||m==='DKY5')STN=m}
+  lsSet('tbalive.stn',STN);$('stn').textContent=STN;draw()}
+$('stn').onclick=()=>{STN=STN==='DKY5'?'WKY5':'DKY5';lsSet('tbalive.stn',STN);if(location.hash)history.replaceState(null,'',location.pathname+location.search);$('stn').textContent=STN;SFX.tick();draw()};
+window.addEventListener('hashchange',applyStation);
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const cortexURL=(n,back)=>`https://logistics.amazon.com/operations/execution/dv/routes?provider=ALL_DRIVERS&selectedDay=${ymd(new Date(Date.now()-(back?864e5:0)))}&serviceAreaId=${SAID[STN]}&summariesText=${encodeURIComponent(n)}`;
+
+/* ===== finding TBA numbers in text (fixes common misreads like O→0, I→1) ===== */
+const DIG={O:'0',D:'0',Q:'0',I:'1',L:'1','|':'1',Z:'2',S:'5',B:'8',G:'6',T:'7'};
+function extract(text){
+  const out=[],t=String(text||'').toUpperCase();
+  const rx=/T\s*[B8]\s*[A4][\s\-:#.]*([0-9OIDQLZSBGT|][0-9OIDQLZSBGT|\s\-.]{10,30})/g;let m;
+  while((m=rx.exec(t))){let d='';
+    for(const ch of m[1]){if(/\s|-|\./.test(ch))continue;const c=/\d/.test(ch)?ch:DIG[ch];if(c==null)break;d+=c;if(d.length===12)break}
+    if(d.length===12&&!out.includes('TBA'+d))out.push('TBA'+d)}
+  return out}
+function fromCode(text){const q=extract(text);const s=String(text||'').trim();if(!q.length&&/^\d{12}$/.test(s))q.push('TBA'+s);return q}
+
+/* ===== the list, kept on this phone ===== */
+let LIST=lsGet('tbalive.list',[]);if(!Array.isArray(LIST))LIST=[];
+let NEWEST=null;
+function save(){lsSet('tbalive.list',LIST.slice(0,300))}
+function addTBA(n,how){if(LIST.some(r=>r.n===n))return false;LIST.unshift({n,t:Date.now(),how});NEWEST=n;save();draw();return true}
+function draw(){$('cnt').textContent=LIST.length?'· '+LIST.length:'';$('chipCount').textContent=LIST.length+' TBA';
+  $('list').innerHTML=LIST.length?LIST.map(r=>`<li class="${r.n===NEWEST?'new':''}"><b>${esc(r.n)}<small>${esc(new Date(r.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}${r.how?' · '+esc(r.how):''}</small></b><button class="sm" data-copy="${esc(r.n)}">Copy</button><a class="btn sm" href="${esc(cortexURL(r.n))}" target="_blank" rel="noopener">Cortex</a><a class="btn sm" href="${esc(cortexURL(r.n,1))}" target="_blank" rel="noopener">Yesterday</a><button class="sm x" data-del="${esc(r.n)}" aria-label="Remove ${esc(r.n)}">×</button></li>`).join(''):'<li class="none">Nothing scanned yet. Tap Start camera.</li>';NEWEST=null}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(_){const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+function flashBtn(b,txt){const o=b.dataset.o||b.textContent;b.dataset.o=o;b.textContent=txt;b.classList.add('done');setTimeout(()=>{b.textContent=o;b.classList.remove('done')},1600)}
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');if(c){const ok=await copyText(c.dataset.copy);SFX.tick();flashBtn(c,ok?'Copied':'Hold to copy');return}
+  const d=e.target.closest('[data-del]');if(d){LIST=LIST.filter(r=>r.n!==d.dataset.del);seen.delete(d.dataset.del);save();draw()}});
+$('copyAll').onclick=async()=>{if(!LIST.length){note('listMsg','Nothing to copy yet.','bad');return}const ok=await copyText(LIST.map(r=>r.n).join('\n'));SFX.tick();flashBtn($('copyAll'),ok?'Copied '+LIST.length:'Could not copy')};
+let clearArm=0;$('clearBtn').onclick=()=>{if(Date.now()-clearArm>3000){clearArm=Date.now();$('clearBtn').textContent='Tap again to clear';setTimeout(()=>{if(Date.now()-clearArm>=3000)$('clearBtn').textContent='Clear list'},3100);return}
+  clearArm=0;LIST=[];seen.clear();save();draw();$('clearBtn').textContent='Clear list';note('listMsg','List cleared.','ok')};
+$('manual').addEventListener('submit',e=>{e.preventDefault();const v=$('manIn').value,d=v.toUpperCase().replace(/^\s*T\s*B\s*A/,'').replace(/\D/g,'');
+  if(d.length!==12){note('listMsg',d.length<12?`Missing ${12-d.length} digit${12-d.length===1?'':'s'}. A TBA has 12 digits after TBA.`:`Too many digits: ${d.length} typed, a TBA has 12.`,'bad');return}
+  $('manIn').value='';note('listMsg',addTBA('TBA'+d,'typed')?'TBA'+d+' added.':'TBA'+d+' is already on the list.','ok')});
+
+/* ===== sounds: subtle and futuristic, made on the phone ===== */
+const SFX=(()=>{let ac=null,master=null,air=null,on=lsGet('tbalive.snd',true)!==false,ECHO=null;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}
+  function ctx(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ac=new A();master=ac.createGain();master.gain.value=.55;
+      const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination)}
+    if(ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+  function echo(){if(ECHO)return ECHO;const a=ctx(),d=a.createDelay(),fb=a.createGain(),f=a.createBiquadFilter(),inp=a.createGain();d.delayTime.value=.14;fb.gain.value=.28;f.type='highpass';f.frequency.value=1500;
+    d.connect(fb);fb.connect(d);d.connect(f);f.connect(master);inp.connect(master);inp.connect(d);return ECHO=inp}
+  function tone(type,f,t0,dur,vol,f2,dest){const a=ctx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+    g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(dest||master);o.start(t0);o.stop(t0+dur+.03)}
+  const S={
+    unlock(){if(on)ctx()},
+    get on(){return on},
+    set(v){on=v;lsSet('tbalive.snd',v);if(!v)S.airStop()},
+    /* barely-there airy shimmer while the camera runs */
+    airStart(){if(!on||air)return;const a=ctx();if(!a)return;const t=a.currentTime,len=a.sampleRate*2,buf=a.createBuffer(1,len,a.sampleRate),ch=buf.getChannelData(0);for(let i=0;i<len;i++)ch[i]=Math.random()*2-1;
+      const n=a.createBufferSource();n.buffer=buf;n.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=3200;f.Q.value=6;const l=a.createOscillator(),lg=a.createGain();l.frequency.value=.18;lg.gain.value=1400;l.connect(lg);lg.connect(f.frequency);
+      const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.012,t+1.2);n.connect(f);f.connect(g);g.connect(master);n.start();l.start();air={g,os:[n,l]}},
+    airStop(){if(!air||!ac)return;const h=air;air=null;const t=ac.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(Math.max(h.g.gain.value,.0001),t);h.g.gain.exponentialRampToValueAtTime(.0001,t+.5);h.os.forEach(o=>o.stop(t+.55))},
+    start(){if(!on)return;const a=ctx();if(!a)return;tone('sine',600,a.currentTime,.3,.035,2400)},
+    /* tiny glassy ticks while it reads */
+    read(n){if(!on)return;const a=ctx();if(!a)return;const t=a.currentTime;for(let i=0;i<Math.min(n,3);i++)tone('sine',3600+i*420+Math.random()*200,t+i*.05,.025,.012)},
+    /* clean crystalline two-tone chime with a light echo */
+    found(){if(!on)return;const a=ctx();if(!a)return;const t=a.currentTime,e=echo();
+      tone('sine',1760,t,.22,.07,null,e);tone('sine',2637,t+.09,.34,.06,null,e);tone('triangle',5274,t+.09,.18,.012,null,e)},
+    dup(){if(!on)return;const a=ctx();if(!a)return;tone('sine',520,a.currentTime,.09,.025,480)},
+    tick(){if(!on)return;const a=ctx();if(!a)return;tone('sine',2200,a.currentTime,.03,.02)}};
+  return S})();
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}}
+['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>SFX.unlock(),{capture:true,passive:true}));
+function showSnd(){const b=$('sndBtn');b.textContent=SFX.on?'Sound on':'Sound off';b.setAttribute('aria-pressed',SFX.on?'true':'false');b.classList.toggle('on',SFX.on)}
+$('sndBtn').onclick=()=>{SFX.set(!SFX.on);showSnd();if(SFX.on){SFX.unlock();SFX.tick();if(running)SFX.airStart()}};
+let toastT=0;function toast(t,dup){const e=$('toast');e.textContent=t;e.classList.toggle('dup',!!dup);e.classList.add('show');if(!dup)$('box').classList.add('hit');clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('show');$('box').classList.remove('hit')},1400)}
+function live(t){$('live').textContent=t}
+function chip(t,ok){const c=$('chipState');c.textContent=t;c.className='chip'+(ok?' ok':'')}
+
+/* ===== what to do with a find ===== */
+const DUPT={},seen=new Set(LIST.map(r=>r.n));
+function gotTBA(n,how){
+  if(addTBA(n,how)){seen.add(n);SFX.found();vib(30);toast(n+' ✓');live('Found '+n);return true}
+  if(Date.now()-(DUPT[n]||0)>4000){DUPT[n]=Date.now();SFX.dup();toast(n+' already on the list',true)}return false}
+let lastCode='';
+function gotOther(text){if(text===lastCode)return;lastCode=text;SFX.found();vib(20);toast('QR code read');
+  $('codeText').textContent=text;$('codeBox').hidden=false;$('codeCx').href=cortexURL(text.trim())}
+$('codeCopy').onclick=async()=>{const ok=await copyText($('codeText').textContent);flashBtn($('codeCopy'),ok?'Copied':'Could not copy')};
+function gotCodes(codes,how){let any=false;codes.forEach(c=>{const q=fromCode(c);if(q.length)q.forEach(n=>{gotTBA(n,how);any=true});else gotOther(c)});return any}
+
+/* ===== readers: QR (jsQR), label barcode (ZXing), printed text (Tesseract) ===== */
+let zx=null;
+function zxReader(){if(zx!==null)return zx;if(!window.ZXing||!ZXing.MultiFormatReader)return null;const Z=ZXing,h=new Map();
+  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.QR_CODE,Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.PDF_417,Z.BarcodeFormat.CODE_39]);h.set(Z.DecodeHintType.TRY_HARDER,true);
+  const r=new Z.MultiFormatReader();r.setHints(h);return zx=r}
+function zxRead(canvas){const r=zxReader();if(!r)return null;try{const res=r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(canvas))));return res?{text:res.getText(),pts:(res.getResultPoints()||[]).map(p=>({x:p.getX(),y:p.getY()}))}:null}catch(_){return null}finally{try{r.reset()}catch(_){}}}
+function qrRead(c,x){if(typeof jsQR!=='function')return null;const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'attemptBoth'});return r&&r.data?r:null}
+let worker=null,workerP=null;
+function getWorker(){if(worker)return Promise.resolve(worker);if(workerP)return workerP;
+  if(!window.Tesseract)return Promise.reject(new Error('The text reader didn’t load. Check the internet connection and reload.'));
+  workerP=Tesseract.createWorker('eng').then(async w=>{await w.setParameters({tessedit_char_whitelist:'TBAO0123456789',tessedit_pageseg_mode:'11'});worker=w;return w}).catch(e=>{workerP=null;throw e});return workerP}
+function wordsOf(d){if(d.words&&d.words.length)return d.words;const w=[];(d.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(x=>w.push(x)))));return w}
+
+/* ===== live tracking boxes ===== */
+let MAP=null,TR=[],drawing=0;
+const COL={tba:'46,242,160',code:'139,107,255',read:'43,228,255'};
+function toScreen(px,py){const m=MAP;return{x:(m.x+px/m.k)*m.s-m.ox,y:(m.y+py/m.k)*m.s-m.oy}}
+function track(label,st,x0,y0,x1,y1){if(!MAP)return;const a=toScreen(x0,y0),b=toScreen(x1,y1),x=a.x,y=a.y,w=Math.max(8,b.x-a.x),h=Math.max(8,b.y-a.y),now=performance.now();
+  let o=TR.find(q=>q.label===label)||TR.find(q=>Math.abs(q.x-x)<w&&Math.abs(q.y-y)<h);
+  if(o)Object.assign(o,{tx:x,ty:y,tw:w,th:h,label,st:o.st==='tba'&&st==='read'?'tba':st,t:now});else TR.push({x,y,w,h,tx:x,ty:y,tw:w,th:h,label,st,t:now});
+  if(!drawing){drawing=1;requestAnimationFrame(paint)}}
+function trackPts(label,st,pts){if(!pts||!pts.length)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)});
+  if(y1-y0<20){y0-=24;y1+=24}track(label,st,x0,y0,x1,y1)}
+function paint(){const c=$('ov'),r=$('cam').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  if(c.width!==Math.round(r.width*dpr)){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+  const g=c.getContext('2d'),now=performance.now();g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);
+  const life=q=>q.st==='read'?1200:2200;TR=TR.filter(q=>now-q.t<life(q));
+  TR.forEach(q=>{q.x+=(q.tx-q.x)*.35;q.y+=(q.ty-q.y)*.35;q.w+=(q.tw-q.w)*.35;q.h+=(q.th-q.h)*.35;
+    const al=Math.max(0,1-(now-q.t)/life(q)),col=COL[q.st],pad=4;
+    g.lineWidth=q.st==='read'?2:3;g.strokeStyle=`rgba(${col},${.95*al})`;g.shadowColor=`rgba(${col},${al})`;g.shadowBlur=q.st==='read'?8:16;
+    g.beginPath();g.roundRect?g.roundRect(q.x-pad,q.y-pad,q.w+pad*2,q.h+pad*2,6):g.rect(q.x-pad,q.y-pad,q.w+pad*2,q.h+pad*2);g.stroke();g.shadowBlur=0;
+    const tag=q.st==='read'?q.label:q.label+' ✓';g.font='700 13px ui-monospace,Menlo,monospace';const tw=Math.min(g.measureText(tag).width+12,r.width-8),ty=Math.max(0,q.y-pad-21);
+    g.fillStyle=`rgba(${col},${.9*al})`;g.fillRect(q.x-pad,ty,tw,19);g.fillStyle=`rgba(4,8,16,${al})`;g.fillText(tag,q.x-pad+6,ty+14)});
+  if(TR.length&&running)requestAnimationFrame(paint);else{drawing=0;g.clearRect(0,0,r.width,r.height)}}
+
+/* ===== live camera ===== */
+let stream=null,running=false,ocrBusy=false,lastSig=null,timer=0,wake=null;
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true}),oc=document.createElement('canvas'),ocx=oc.getContext('2d',{willReadFrequently:true}),sm=document.createElement('canvas'),sx=sm.getContext('2d',{willReadFrequently:true});
+const PEND={};/* printed text must read the same TBA twice before it goes on the list */
+async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(_){}}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){note('camMsg','This browser can’t open the camera here. Open the page in Safari from its own link.','bad');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){note('camMsg',e&&e.name==='NotAllowedError'?'Camera access is off. In Safari tap aA, then Website Settings, and set Camera to Allow.':'The camera couldn’t start: '+(e&&e.message||e),'bad');return}
+  const v=$('vid');v.srcObject=stream;await v.play().catch(()=>{});$('cam').hidden=false;$('camBtn').textContent='Stop camera';running=true;SFX.airStart();keepAwake();
+  const tr=stream.getVideoTracks()[0];try{const c=tr.getCapabilities&&tr.getCapabilities();if(c&&c.torch)$('torchBtn').hidden=false;if(c&&c.focusMode&&c.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(_){}
+  chip('Codes on',true);live('Looking…');fastLoop();
+  getWorker().then(()=>{if(running){chip('Reading',true);ocrLoop()}}).catch(e=>{chip('Codes only');note('camMsg',e.message+' Barcodes and QR codes still work.','bad')})}
+function stopCam(){running=false;TR=[];SFX.airStop();clearTimeout(timer);clearTimeout(ocrT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;try{wake&&wake.release()}catch(_){}wake=null;
+  $('cam').hidden=true;$('camBtn').textContent='Start camera';$('torchBtn').hidden=true;torch=false;$('torchBtn').classList.remove('on')}
+$('camBtn').onclick=()=>{SFX.unlock();SFX.start();running?stopCam():startCam()};
+let torch=false;$('torchBtn').onclick=async()=>{try{torch=!torch;await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch}]});$('torchBtn').classList.toggle('on',torch)}catch(_){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stopCam()});
+/* copy what's inside the box from the video to a canvas, and remember how to map back to the screen */
+function grab(canvas,g,max,filter){const v=$('vid'),W=v.videoWidth,H=v.videoHeight;if(!W)return false;
+  const el=$('cam').getBoundingClientRect(),b=$('box').getBoundingClientRect(),s=Math.max(el.width/W,el.height/H),ox=(W*s-el.width)/2,oy=(H*s-el.height)/2;
+  const x=(b.left-el.left+ox)/s,y=(b.top-el.top+oy)/s,w=b.width/s,h=b.height/s,k=Math.min(1,max/w);
+  canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);if(filter)g.filter=filter;g.drawImage(v,x,y,w,h,0,0,canvas.width,canvas.height);g.filter='none';return{x,y,k,s,ox,oy}}
+let flip=0;
+function fastLoop(){if(!running)return;
+  const m=grab(cv,cx,flip?1100:800);flip^=1;
+  if(m){
+    const q=qrRead(cv,cx);
+    if(q){MAP=m;const L=q.location,lab=fromCode(q.data)[0]||'QR';trackPts(lab,lab==='QR'?'code':'tba',[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner]);gotCodes([q.data],'QR code')}
+    else{const z=zxRead(cv);if(z&&z.text){MAP=m;const lab=fromCode(z.text)[0]||'Code';trackPts(lab,lab==='Code'?'code':'tba',z.pts);gotCodes([z.text],'barcode')}}}
+  timer=setTimeout(fastLoop,180)}
+function sig(){sm.width=32;sm.height=12;sx.drawImage(oc,0,0,32,12);const d=sx.getImageData(0,0,32,12).data,s=new Uint8Array(384);for(let i=0;i<384;i++)s[i]=d[i*4];return s}
+function same(a,b){if(!a||!b)return false;let s=0;for(let i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length<4}
+let ocrT=0;
+async function ocrLoop(){if(!running)return;
+  if(!ocrBusy){const m=grab(oc,ocx,1100,'grayscale(1) contrast(1.6)');
+    if(m){const s=sig();if(!same(s,lastSig)){lastSig=s;ocrBusy=true;
+      try{const r=await worker.recognize(oc,{},{blocks:true,text:true});if(!running){ocrBusy=false;return}MAP=m;
+        const ws=wordsOf(r.data),found=extract(r.data.text||'');
+        ws.forEach(w=>{const raw=(w.text||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(raw.length<3||!w.bbox)return;const bb=w.bbox;
+          const hit=found.find(n=>raw.length>=6&&(n.includes(raw.replace(/O/g,'0'))||raw.includes('TBA')));track(hit||raw,hit?'tba':'read',bb.x0,bb.y0,bb.x1,bb.y1)});
+        if(ws.some(w=>/[0-9]{3,}|TBA/.test(w.text||'')))SFX.read(1);
+        const now=Date.now();let shown=false;
+        found.forEach(n=>{if(seen.has(n)){gotTBA(n,'printed text');shown=true;return}
+          if(PEND[n]&&now-PEND[n]<8000){delete PEND[n];gotTBA(n,'printed text');shown=true}else{PEND[n]=now;live('Reading '+n+'…');shown=true}});
+        if(!shown){const part=ws.map(w=>(w.text||'').toUpperCase()).find(x=>/TBA|\d{5,}/.test(x));live(part?'Reading '+part.replace(/[^A-Z0-9]/g,'').slice(0,16)+'…':'Looking…')}
+      }catch(_){live('Looking…')}ocrBusy=false}}}
+  ocrT=setTimeout(ocrLoop,500)}
+
+/* ===== picture fallback ===== */
+$('photoBtn').onclick=()=>$('photoIn').click();
+$('photoIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;note('camMsg','Reading the picture…');
+  try{const img=await createImageBitmap(f);const before=LIST.length;
+    const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);g.drawImage(img,0,0,c.width,c.height);
+    const codes=[],q=qrRead(c,g);if(q)codes.push(q.data);const z=zxRead(c);if(z&&z.text&&!codes.includes(z.text))codes.push(z.text);gotCodes(codes,'picture');
+    note('camMsg','Reading the printed text…');const w=await getWorker();const k2=Math.min(1,2200/Math.max(img.width,img.height));c.width=Math.round(img.width*k2);c.height=Math.round(img.height*k2);g.filter='grayscale(1) contrast(1.5)';g.drawImage(img,0,0,c.width,c.height);g.filter='none';
+    const r=await w.recognize(c);extract(r.data.text||'').forEach(n=>gotTBA(n,'picture'));
+    const added=LIST.length-before;note('camMsg',added?`${added} TBA number${added===1?'':'s'} added from the picture.`:'No new TBA number in that picture. Try closer to the label.',added?'ok':'bad')}
+  catch(err){note('camMsg',(err&&err.message)||'That picture couldn’t be read.','bad')}});
+
+applyStation();showSnd();draw();
+}
+</script>
+</body></html>
